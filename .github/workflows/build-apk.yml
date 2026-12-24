@@ -1,0 +1,82 @@
+name: Build and Publish APK
+
+on:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Build Debug APK
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 17 with Gradle cache
+        uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: "17"
+          cache: gradle
+
+      - name: Run unit tests and assemble debug APK
+        run: |
+          chmod +x gradlew
+          ./gradlew testDebugUnitTest assembleDebug
+
+      - name: Prepare APK artifact
+        run: cp app/build/outputs/apk/debug/app-debug.apk MusicOffline-debug.apk
+
+      - name: Upload APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: MusicOffline-debug
+          path: MusicOffline-debug.apk
+          retention-days: 30
+
+  publish-release:
+    name: Publish Rolling Latest Release
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+
+    steps:
+      - name: Download built APK artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: MusicOffline-debug
+
+      - name: Create or update rolling latest release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          REPO: ${{ github.repository }}
+          SHA: ${{ github.sha }}
+        run: |
+          SHORT_SHA="${SHA:0:7}"
+          NOTES="Automated debug APK build from commit \`${SHORT_SHA}\` on \`main\`."
+          if gh release view latest --repo "$REPO" >/dev/null 2>&1; then
+            gh api --method PATCH "repos/${REPO}/git/refs/tags/latest" \
+              -f sha="$SHA" \
+              -F force=true
+            gh release upload latest MusicOffline-debug.apk --repo "$REPO" --clobber
+            gh release edit latest \
+              --repo "$REPO" \
+              --target "$SHA" \
+              --latest \
+              --title "MusicOffline (Latest)" \
+              --notes "$NOTES"
+          else
+            gh release create latest MusicOffline-debug.apk \
+              --repo "$REPO" \
+              --target "$SHA" \
+              --latest \
+              --title "MusicOffline (Latest)" \
+              --notes "$NOTES"
+          fi

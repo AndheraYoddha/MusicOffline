@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">MusicOffline</string>
+    <string name="playback_channel_name">Music Playback</string>
+    <string name="playback_channel_description">Controls for currently playing offline music</string>
+</resources>

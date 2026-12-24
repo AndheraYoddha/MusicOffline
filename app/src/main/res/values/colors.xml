@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="obsidian_bg">#0B0D12</color>
+    <color name="launcher_bg_dark">#0D111C</color>
+    <color name="launcher_accent_primary">#7C9BFF</color>
+    <color name="launcher_accent_secondary">#4EE1C1</color>
+</resources>
